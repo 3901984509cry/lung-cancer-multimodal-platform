@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import unittest
 
+from common.contracts import create_success_result
 from common.registry import ModuleRegistry, create_default_registry
+from common.runtime import create_task_context
 from modules.catalog import ModuleDefinition
 
 
@@ -66,24 +68,11 @@ class RegistryTests(unittest.TestCase):
 
         def adapter(request: dict, context: dict) -> dict:
             self.assertEqual(context["device"], "cpu")
-            return {
-                "schema_version": "1.0",
-                "request_id": request["request_id"],
-                "module_id": request["module_id"],
-                "status": "ok",
-                "prediction": {"task_type": "classification", "label": "test"},
-                "artifacts": [],
-                "explanation": {
-                    "kind": "none",
-                    "method": None,
-                    "summary": None,
-                    "evidence_level": "model_output",
-                    "supports_causal_claim": False,
-                },
-                "provenance": {},
-                "warnings": [],
-                "error": None,
-            }
+            return create_success_result(
+                request["request_id"],
+                request["module_id"],
+                prediction={"task_type": "classification", "label": "test"},
+            )
 
         registry.register_adapter("test_module", adapter)
         result = registry.execute(
@@ -92,6 +81,62 @@ class RegistryTests(unittest.TestCase):
         )
         self.assertEqual(result["status"], "ok")
         self.assertEqual(registry.online_ready(), [definition])
+
+    def test_input_path_cannot_escape_task_workspace(self) -> None:
+        definition = ModuleDefinition(
+            module_id="test_module",
+            display_name="测试模块",
+            task_type="classification",
+            status="ready",
+            online=True,
+            owner_role="test",
+            summary="test",
+        )
+        registry = ModuleRegistry([definition])
+        registry.register_adapter(
+            "test_module",
+            lambda request, context: create_success_result(
+                request["request_id"], request["module_id"]
+            ),
+        )
+        context = create_task_context("outputs/test", "req-path")
+        request = make_request("test_module")
+        request["inputs"] = {"image": {"path": "../outside.png"}}
+        result = registry.execute(request, context)
+        self.assertEqual(result["status"], "invalid_input")
+        self.assertEqual(result["error"]["code"], "INVALID_REQUEST")
+
+    def test_invalid_adapter_result_is_reported_without_traceback(self) -> None:
+        definition = ModuleDefinition(
+            module_id="test_module",
+            display_name="测试模块",
+            task_type="classification",
+            status="ready",
+            online=True,
+            owner_role="test",
+            summary="test",
+        )
+        registry = ModuleRegistry([definition])
+        registry.register_adapter("test_module", lambda request, context: {"bad": True})
+        result = registry.execute(make_request("test_module"))
+        self.assertEqual(result["status"], "inference_error")
+        self.assertEqual(result["error"]["code"], "ADAPTER_CONTRACT_ERROR")
+
+    def test_non_object_adapter_result_is_reported_without_traceback(self) -> None:
+        definition = ModuleDefinition(
+            module_id="test_module",
+            display_name="测试模块",
+            task_type="classification",
+            status="ready",
+            online=True,
+            owner_role="test",
+            summary="test",
+        )
+        registry = ModuleRegistry([definition])
+        registry.register_adapter("test_module", lambda request, context: None)
+        result = registry.execute(make_request("test_module"))
+        self.assertEqual(result["status"], "inference_error")
+        self.assertEqual(result["error"]["code"], "ADAPTER_CONTRACT_ERROR")
 
 
 if __name__ == "__main__":
