@@ -3,6 +3,7 @@ annotated-types==0.8.0
 anyio==4.16.0
 brotli==1.2.1
 certifi==2026.11.20
+charset-normalizer==3.5.3
 click==8.5.1
 colorama==0.4.6
 fastapi==0.165.0
@@ -33,6 +34,7 @@ pillow==13.0.0
 pydantic==2.14.4
 pydantic_core==2.50.5
 pydub==0.25.1
+reportlab==5.1.2
 Pygments==2.21.0
 python-dateutil==4.0.0
 python-multipart==0.0.34
