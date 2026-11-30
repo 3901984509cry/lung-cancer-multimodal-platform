@@ -22,6 +22,8 @@ weights/*
 !weights/README.md
 outputs/
 logs/
+output/playwright/
+.playwright-cli/
 
 # Medical imaging data
 *.dcm

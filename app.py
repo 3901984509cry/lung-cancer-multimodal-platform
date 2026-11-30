@@ -32,7 +32,7 @@ def build_app() -> gr.Blocks:
         for module in catalog
     ]
 
-    with gr.Blocks(title="肺癌多模态平台") as app:
+    with gr.Blocks(title="肺癌多模态平台", analytics_enabled=False) as app:
         gr.Markdown("# 肺癌多模态分析平台")
         if online_ready:
             gr.Markdown(f"在线模块就绪：{len(online_ready)} 个")
