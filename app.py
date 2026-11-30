@@ -11,8 +11,9 @@ from typing import Any
 
 import gradio as gr
 
-from common.contracts import create_error_result, create_request
+from common.contracts import create_error_result, create_request, validate_result
 from common.registry import ModuleRegistry, create_default_registry
+from common.reporting import write_task_report
 from common.runtime import create_task_context
 
 
@@ -66,6 +67,20 @@ def run_task(
 ) -> tuple[str, dict[str, Any]]:
     """Execute one request through the shared registry for the UI or tests."""
 
+    status, result, _ = run_task_with_report(
+        module_id, payload_text, registry, uploaded_files
+    )
+    return status, result
+
+
+def run_task_with_report(
+    module_id: str,
+    payload_text: str,
+    registry: ModuleRegistry | None = None,
+    uploaded_files: list[str] | None = None,
+) -> tuple[str, dict[str, Any], str | None]:
+    """Execute one request and return a downloadable run-record PDF path."""
+
     registry = registry or create_default_registry()
     try:
         request = build_request_from_json(module_id, payload_text)
@@ -77,7 +92,9 @@ def run_task(
             "INVALID_REQUEST",
             str(exc),
         )
-        return _status_text(result), result
+        context = create_task_context(TASK_ROOT, result["request_id"], logger=LOGGER)
+        report_path = _attach_report(result, context)
+        return _status_text(result), result, report_path
 
     context = create_task_context(
         TASK_ROOT,
@@ -95,9 +112,44 @@ def run_task(
             "UPLOAD_STAGING_FAILED",
             f"输入文件暂存失败：{exc}",
         )
-        return _status_text(result), result
+        report_path = _attach_report(result, context)
+        return _status_text(result), result, report_path
     result = registry.execute(request, context)
-    return _status_text(result), result
+    report_path = _attach_report(result, context)
+    return _status_text(result), result, report_path
+
+
+def _attach_report(
+    result: dict[str, Any],
+    context: dict[str, Any],
+) -> str | None:
+    output_dir = Path(context["output_dir"])
+    try:
+        report_path = write_task_report(result, output_dir / "task_report.pdf")
+        result["artifacts"].append(
+            {
+                "kind": "task_report_pdf",
+                "path": report_path.name,
+                "mime_type": "application/pdf",
+                "metadata": {"report_type": "research_run_record"},
+            }
+        )
+        validate_result(
+            result,
+            output_dir=output_dir,
+            require_artifacts_exist=True,
+        )
+        return str(report_path)
+    except Exception:
+        LOGGER.exception(
+            "Failed to generate task report",
+            extra={
+                "request_id": result.get("request_id", "unknown"),
+                "module_id": result.get("module_id", "unknown"),
+            },
+        )
+        result["warnings"].append("科研任务 PDF 运行记录生成失败。")
+        return None
 
 
 def _stage_uploaded_files(
@@ -215,12 +267,13 @@ def build_app() -> gr.Blocks:
                 submit = gr.Button("提交任务", variant="primary", interactive=True)
                 task_status = gr.Markdown("尚未提交任务。")
                 result_output = gr.JSON(label="统一结果")
+                report_output = gr.File(label="科研任务运行记录 PDF")
                 submit.click(
-                    fn=lambda module_id, payload, uploaded_files: run_task(
+                    fn=lambda module_id, payload, uploaded_files: run_task_with_report(
                         module_id, payload, registry, uploaded_files
                     ),
                     inputs=[module_input, payload_input, file_input],
-                    outputs=[task_status, result_output],
+                    outputs=[task_status, result_output, report_output],
                 )
 
     return app

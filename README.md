@@ -28,7 +28,7 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe app.py
 ```
 
-当前平台页展示模块登记、输入文件暂存、统一任务入口和结果结构。请求 JSON 中通过 `input/<filename>` 引用上传文件。模块尚未验收时，任务会返回 `module_not_ready`，不会生成模拟预测。真实模块接入后仍沿用同一请求/结果契约。
+当前平台页展示模块登记、输入文件暂存、统一任务入口、结构化结果和科研任务运行记录 PDF 下载。请求 JSON 中通过 `input/<filename>` 引用上传文件。模块尚未验收时，任务会返回 `module_not_ready`，不会生成模拟预测；PDF 也会明确记录无预测结果，且不作为临床报告。真实模块接入后仍沿用同一请求/结果契约。
 
 任务工作区默认写入 `outputs/tasks/<request_id>/input` 和 `outputs/tasks/<request_id>/output`，该目录被 `.gitignore` 排除，不应提交到仓库。
 
