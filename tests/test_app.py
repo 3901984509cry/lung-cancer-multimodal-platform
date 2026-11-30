@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import json
+import tempfile
 import unittest
 import warnings
+from pathlib import Path
 
-from app import build_app, build_request_from_json, run_task
+from app import _stage_uploaded_files, build_app, build_request_from_json, run_task
 
 
 class AppTests(unittest.TestCase):
@@ -40,6 +42,20 @@ class AppTests(unittest.TestCase):
         )
         self.assertIn("invalid_input", status)
         self.assertEqual(result["error"]["code"], "INVALID_REQUEST")
+
+    def test_uploads_are_copied_to_isolated_input_directory(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            source = root / "source"
+            destination = root / "task" / "input"
+            source.mkdir()
+            destination.mkdir(parents=True)
+            source_file = source / "scan.nii.gz"
+            source_file.write_bytes(b"demo")
+
+            _stage_uploaded_files([str(source_file)], destination)
+
+            self.assertEqual((destination / "scan.nii.gz").read_bytes(), b"demo")
 
     def test_gradio_app_can_be_built_without_launching(self) -> None:
         with warnings.catch_warnings():

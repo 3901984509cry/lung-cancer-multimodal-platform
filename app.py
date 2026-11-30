@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -61,6 +62,7 @@ def run_task(
     module_id: str,
     payload_text: str,
     registry: ModuleRegistry | None = None,
+    uploaded_files: list[str] | None = None,
 ) -> tuple[str, dict[str, Any]]:
     """Execute one request through the shared registry for the UI or tests."""
 
@@ -83,8 +85,45 @@ def run_task(
         device=os.environ.get("PLATFORM_DEVICE", "cpu"),
         logger=LOGGER,
     )
+    try:
+        _stage_uploaded_files(uploaded_files or [], context["input_dir"])
+    except (OSError, ValueError) as exc:
+        result = create_error_result(
+            request["request_id"],
+            request["module_id"],
+            "invalid_input",
+            "UPLOAD_STAGING_FAILED",
+            f"输入文件暂存失败：{exc}",
+        )
+        return _status_text(result), result
     result = registry.execute(request, context)
     return _status_text(result), result
+
+
+def _stage_uploaded_files(
+    uploaded_files: list[str],
+    input_dir: str | Path,
+) -> None:
+    """Copy uploaded files into this request's isolated input directory."""
+
+    destination = Path(input_dir).resolve()
+    seen_names: set[str] = set()
+    for uploaded in uploaded_files:
+        source_value = getattr(uploaded, "name", uploaded)
+        source = Path(str(source_value)).resolve(strict=True)
+        if not source.is_file():
+            raise ValueError(f"不是普通文件：{source.name}")
+        filename = source.name
+        normalized_name = filename.casefold()
+        if filename in {"", ".", ".."} or normalized_name in seen_names:
+            raise ValueError(f"文件名为空或重复：{filename}")
+        seen_names.add(normalized_name)
+        target = (destination / filename).resolve()
+        try:
+            target.relative_to(destination)
+        except ValueError as exc:
+            raise ValueError("文件名包含非法路径") from exc
+        shutil.copy2(source, target)
 
 
 def build_app() -> gr.Blocks:
@@ -149,10 +188,20 @@ def build_app() -> gr.Blocks:
                     value=online_choices[0][1] if online_choices else None,
                     interactive=bool(online_choices),
                 )
+                file_input = gr.File(
+                    label="输入文件",
+                    file_count="multiple",
+                    type="filepath",
+                )
                 payload_input = gr.Code(
                     value=json.dumps(
                         {
-                            "inputs": {},
+                            "inputs": {
+                                "image": {
+                                    "path": "input/example.nii.gz",
+                                    "kind": "medical_image",
+                                }
+                            },
                             "options": {},
                             "trace": {"dataset_id": "public-demo"},
                         },
@@ -167,10 +216,10 @@ def build_app() -> gr.Blocks:
                 task_status = gr.Markdown("尚未提交任务。")
                 result_output = gr.JSON(label="统一结果")
                 submit.click(
-                    fn=lambda module_id, payload: run_task(
-                        module_id, payload, registry
+                    fn=lambda module_id, payload, uploaded_files: run_task(
+                        module_id, payload, registry, uploaded_files
                     ),
-                    inputs=[module_input, payload_input],
+                    inputs=[module_input, payload_input, file_input],
                     outputs=[task_status, result_output],
                 )
 

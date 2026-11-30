@@ -99,6 +99,23 @@ class ModuleRegistry:
 
         try:
             result = adapter(request, context)
+        except Exception:
+            logger = context.get("logger")
+            if logger is not None:
+                logger.exception(
+                    "Module execution failed",
+                    extra={"request_id": request_id, "module_id": module_id},
+                )
+            return create_error_result(
+                request_id,
+                module_id,
+                "inference_error",
+                "MODULE_EXECUTION_FAILED",
+                "模块运行失败，请根据任务编号检查服务日志。",
+                retryable=True,
+            )
+
+        try:
             require_artifacts_exist = (
                 isinstance(result, dict) and result.get("status") == "ok"
             )
@@ -124,21 +141,6 @@ class ModuleRegistry:
                 "ADAPTER_CONTRACT_ERROR",
                 f"模块输出未通过统一契约校验：{exc}",
                 retryable=False,
-            )
-        except Exception:
-            logger = context.get("logger")
-            if logger is not None:
-                logger.exception(
-                    "Module execution failed",
-                    extra={"request_id": request_id, "module_id": module_id},
-                )
-            return create_error_result(
-                request_id,
-                module_id,
-                "inference_error",
-                "MODULE_EXECUTION_FAILED",
-                "模块运行失败，请根据任务编号检查服务日志。",
-                retryable=True,
             )
 
 
