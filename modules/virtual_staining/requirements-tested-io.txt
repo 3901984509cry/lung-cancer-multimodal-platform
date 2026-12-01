@@ -1,0 +1,3 @@
+# Tested only for asset-free adapter tests on Windows / Python 3.14.5.
+numpy==2.4.6
+Pillow==12.3.0

@@ -1,0 +1,12 @@
+{
+  "checkpoint_path": "",
+  "expected_sha256": "",
+  "model_version": "",
+  "checkpoint_source": "",
+  "checkpoint_license": "",
+  "label_mapping_evidence": "",
+  "input_tissue": "",
+  "source_stain": "",
+  "target_labels": {},
+  "device": "cpu"
+}
