@@ -93,4 +93,4 @@ print(json.dumps(result, ensure_ascii=False, allow_nan=False))
 - 匹配权重、合法最小图块、数据授权、预处理补充材料和真实推理对照。
 - 物理尺度确认后的 WSI 切块/拼接与异步调度；当前不支持 WSI。
 - 安装后的推理环境锁定、CPU/GPU 实测耗时及内存；不做估算性承诺。
-- 团队仓库 `3901984509cry/lung-cancer-multimodal-platform` 已通过本机授权成功克隆，功能分支为 `feature/virtual_staining-adapter`。本变更只提交模块文件，不注册/启用未验收模型，不改主依赖、UI或公共目录；待集成人员审查。
+- 团队仓库已通过本机授权成功克隆并推送 `feature/virtual_staining-adapter`；资产跟进见 [Issue #2](https://github.com/3901984509cry/lung-cancer-multimodal-platform/issues/2)，代码审查见 [Draft PR #3](https://github.com/3901984509cry/lung-cancer-multimodal-platform/pull/3)。本变更不注册/启用未验收模型，不改主依赖、UI或公共目录；待集成人员审查。

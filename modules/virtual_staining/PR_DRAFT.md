@@ -1,4 +1,6 @@
-# 拟议标题
+# PR 内容与验证说明
+
+已创建 [Draft PR #3](https://github.com/3901984509cry/lung-cancer-multimodal-platform/pull/3)，关联 [Issue #2](https://github.com/3901984509cry/lung-cancer-multimodal-platform/issues/2)。
 
 feat: add guarded STNHCL patch adapter and asset audit
 
@@ -14,4 +16,4 @@ feat: add guarded STNHCL patch adapter and asset audit
 
 公共层接入：复用create_success_result和resolve_workspace_path；task_type对齐image_translation；artifact.path按现有validator相对output_dir。接口契约旧文档示例与实际代码存在路径基准差异，已在交接单记录，交由集成人员统一。
 
-本文件为PR内容参考；远程分支/提交和PR以实际提交记录为准。
+远程分支与源码提交已推送；PR保持draft，未合并。以PR的Commits与Checks查看最终提交及持续集成结果。

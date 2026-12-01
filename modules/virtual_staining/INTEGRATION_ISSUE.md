@@ -1,4 +1,6 @@
-# 拟建 Issue：确认虚拟染色图块接入与 STNHCL 资产
+# 虚拟染色图块接入与 STNHCL 资产
+
+已登记：[Issue #2](https://github.com/3901984509cry/lung-cancer-multimodal-platform/issues/2)；实现候选见 [Draft PR #3](https://github.com/3901984509cry/lung-cancer-multimodal-platform/pull/3)。以下为资产与集成验收清单。
 
 负责人：虚拟染色模块成员；协作：集成人员、课题组权重提供者。资产盘点日期：2026-12-01。
 

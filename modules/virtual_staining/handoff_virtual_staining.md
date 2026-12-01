@@ -7,7 +7,9 @@
 - 状态：**blocked**，尚未通过真实权重验收。
 - 日期 / 公共契约：初查2026-11-30，接入2026-12-01 / v1.0。
 - 目标仓库：`3901984509cry/lung-cancer-multimodal-platform`，已通过本机授权克隆；基线main=`1fef4fa`。
-- 交付分支：`feature/virtual_staining-adapter`。提交哈希用 `git log` 及PR的Commits核查；Issue/PR记录以远程实际创建结果为准。
+- 交付分支：`feature/virtual_staining-adapter`；首个源码提交 `0f0a4f60ffb92a8044a0fa23074b6086b87f0e23`；后续文档补充以PR的Commits核查。
+- 资产任务：[Issue #2](https://github.com/3901984509cry/lung-cancer-multimodal-platform/issues/2)。
+- 待人工审查：[Draft PR #3](https://github.com/3901984509cry/lung-cancer-multimodal-platform/pull/3)，未合并。
 
 ## B. 功能范围
 
@@ -98,7 +100,7 @@ unittest 汇总：模块 **Ran 27 tests; OK (skipped=1)**，即26通过、1跳�
 - [x] 来源、许可证、固定版本、已知问题与未验证项已登记。
 - [x] 无权重软件测试可重复运行；测试替身与真实模型结果明确区分。
 - [ ] 权重/数据/完整推理环境可复建。
-- [ ] 远程分支/PR及交付commit核查由提交记录补齐；任务Issue拟稿见INTEGRATION_ISSUE.md。
+- [x] 远程功能分支、Issue #2、Draft PR #3及首个源码commit均可核查，未合并主分支。
 - [ ] 向集成人员演示真实正常流程和失败流程。
 - [ ] 集成人员通过验收并允许启用。
 
