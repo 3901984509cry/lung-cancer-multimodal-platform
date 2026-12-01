@@ -1,0 +1,6 @@
+# NOT VERIFIED locally. Candidate minimal inference environment: Python 3.10.
+# Install only in an isolated environment after platform dependency review.
+--extra-index-url https://download.pytorch.org/whl/cu118
+torch==2.0.0+cu118
+numpy==1.24.3
+Pillow==9.4.0
