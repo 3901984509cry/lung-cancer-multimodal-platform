@@ -1,4 +1,4 @@
-"""Contract tests for the blocked screening adapter."""
+"""Contract tests for the two blocked research adapters."""
 
 import tempfile
 import unittest
@@ -7,6 +7,7 @@ from pathlib import Path
 from common.contracts import SCHEMA_VERSION, validate_result
 from common.registry import create_default_registry
 from modules.explainable_screening import adapter as screening
+from modules.multimodal_prognosis import adapter as prognosis
 
 
 class LungAdapterTests(unittest.TestCase):
@@ -54,25 +55,31 @@ class LungAdapterTests(unittest.TestCase):
         return result
 
     def test_manifests_are_blocked_after_initialization(self):
-        self.assertIsNone(screening.load_model({}))
-        self.assertEqual(screening.get_manifest()["schema_version"], SCHEMA_VERSION)
-        self.assertEqual(screening.get_manifest()["status"], "blocked")
+        for adapter in (screening, prognosis):
+            with self.subTest(adapter=adapter.__name__):
+                self.assertIsNone(adapter.load_model({}))
+                self.assertEqual(adapter.get_manifest()["schema_version"], SCHEMA_VERSION)
+                self.assertEqual(adapter.get_manifest()["status"], "blocked")
 
     def test_normal_request_reports_missing_assets_and_provenance(self):
-        result = self.assert_result(
-            screening, self.request(screening), "missing_asset", "MODEL_ASSETS_UNVERIFIED"
-        )
-        provenance = result["provenance"]
-        self.assertEqual(provenance["input_source"], "synthetic-interface")
-        self.assertEqual(provenance["input_sample_id"], "case-01")
-        self.assertEqual(provenance["device"], "cpu")
-        self.assertEqual(provenance["weights_sha256"], "unknown")
-        self.assertEqual(provenance["model_name"], screening.get_manifest()["model"]["name"])
+        for adapter in (screening, prognosis):
+            with self.subTest(adapter=adapter.__name__):
+                result = self.assert_result(
+                    adapter, self.request(adapter), "missing_asset", "MODEL_ASSETS_UNVERIFIED"
+                )
+                provenance = result["provenance"]
+                self.assertEqual(provenance["input_source"], "synthetic-interface")
+                self.assertEqual(provenance["input_sample_id"], "case-01")
+                self.assertEqual(provenance["device"], "cpu")
+                self.assertEqual(provenance["weights_sha256"], "unknown")
+                self.assertEqual(provenance["model_name"], adapter.get_manifest()["model"]["name"])
 
     def test_missing_modality(self):
-        request = self.request(screening)
-        request["inputs"].pop("gene_expression")
-        self.assert_result(screening, request, "invalid_input", "MISSING_REQUIRED_INPUT")
+        for adapter in (screening, prognosis):
+            with self.subTest(adapter=adapter.__name__):
+                request = self.request(adapter)
+                request["inputs"].pop(next(iter(request["inputs"])))
+                self.assert_result(adapter, request, "invalid_input", "MISSING_REQUIRED_INPUT")
 
     def test_wrong_modality_tag(self):
         request = self.request(screening)
@@ -85,9 +92,11 @@ class LungAdapterTests(unittest.TestCase):
         self.assert_result(screening, request, "invalid_input", "UNSUPPORTED_INPUT_FORMAT")
 
     def test_invalid_options(self):
-        request = self.request(screening)
-        request["options"] = {"confidence": True}
-        self.assert_result(screening, request, "invalid_input", "UNSUPPORTED_OPTIONS")
+        for adapter in (screening, prognosis):
+            with self.subTest(adapter=adapter.__name__):
+                request = self.request(adapter)
+                request["options"] = {"confidence": True}
+                self.assert_result(adapter, request, "invalid_input", "UNSUPPORTED_OPTIONS")
 
     def test_missing_input_file(self):
         request = self.request(screening)
@@ -103,10 +112,21 @@ class LungAdapterTests(unittest.TestCase):
                 input_entry["path"] = invalid_path
                 self.assert_result(screening, request, "invalid_input", "INVALID_INPUT_PATH")
 
+    def test_missing_pair_id(self):
+        request = self.request(prognosis)
+        request["inputs"]["genomics_features"].pop("metadata")
+        self.assert_result(prognosis, request, "invalid_input", "MISSING_PAIR_ID")
+
+    def test_mismatched_pair_ids(self):
+        request = self.request(prognosis)
+        request["inputs"]["genomics_features"]["metadata"]["pair_id"] = "other-case"
+        self.assert_result(prognosis, request, "invalid_input", "CASE_PAIR_MISMATCH")
+
     def test_default_registry_does_not_dispatch_blocked_adapters(self):
         registry = create_default_registry()
-        request = self.request(screening)
-        registry.register_adapter(request["module_id"], screening.run)
-        result = registry.execute(request, self.context)
-        self.assertEqual(result["status"], "module_not_ready")
+        for adapter in (screening, prognosis):
+            request = self.request(adapter)
+            registry.register_adapter(request["module_id"], adapter.run)
+            result = registry.execute(request, self.context)
+            self.assertEqual(result["status"], "module_not_ready")
         self.assertEqual(registry.online_ready(), [])
