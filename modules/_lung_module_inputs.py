@@ -7,7 +7,7 @@ from common.contracts import SCHEMA_VERSION, create_error_result
 from common.runtime import resolve_workspace_path
 
 
-def blocked_result(request, context, manifest, asset_message):
+def blocked_result(request, context, manifest, asset_message, paired_inputs=False):
     started = perf_counter()
     malformed = not isinstance(request, dict)
     if malformed:
@@ -34,6 +34,8 @@ def blocked_result(request, context, manifest, asset_message):
         code, message = "UNSUPPORTED_OPTIONS", "当前版本仅接受空的 options 对象。"
     else:
         error = _check_inputs(inputs, context.get("workspace_dir"), manifest["inputs"])
+        if error is None and paired_inputs:
+            error = _check_pair(inputs, manifest["inputs"])
         if error is None:
             status = "missing_asset"
             code, message = "MODEL_ASSETS_UNVERIFIED", asset_message
@@ -93,3 +95,17 @@ def _is_task_file(relative_path, workspace_dir):
     except (OSError, TypeError, ValueError, RuntimeError):
         return False
     return True
+
+
+def _check_pair(inputs, fields):
+    pair_ids = []
+    for field in fields:
+        name = field["name"]
+        metadata = inputs[name].get("metadata")
+        pair_id = metadata.get("pair_id") if isinstance(metadata, dict) else None
+        if not isinstance(pair_id, str) or not pair_id.strip():
+            return "MISSING_PAIR_ID", f"请为 {name} 提供去标识化的病例配对编号。"
+        pair_ids.append(pair_id)
+    if len(set(pair_ids)) != 1:
+        return "CASE_PAIR_MISMATCH", "病理和基因组输入需要来自同一病例。"
+    return None
