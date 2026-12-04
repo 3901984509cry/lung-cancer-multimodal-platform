@@ -1,0 +1,7 @@
+# Preserve delivered artifact bytes, including their checksums.
+*.pdf -text
+*.html -text
+*.bib -text
+*.md text eol=lf
+.gitattributes text eol=lf
+CHECKSUMS.sha256 text eol=lf
